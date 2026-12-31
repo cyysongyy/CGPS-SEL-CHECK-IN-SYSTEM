@@ -29,6 +29,8 @@ const Q=['今天有什麼讓你笑了？','今天有什麼事讓你覺得有點�
 const M=['😊 平和快樂','😟 焦慮','😢 沮喪','😠 生氣'];
 const WHO=['第一位（小朋友）','第二位（老師或家人）'];
 const d=new Date();let qi=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%Q.length, ans=[];
+const fromCard=new URLSearchParams(location.search).get('q');
+if(fromCard){const k=Q.indexOf(fromCard);if(k>=0)qi=k;else{Q.unshift(fromCard.replace(/[<>&"]/g,'').slice(0,60));qi=0}}   // 與簽到頁的今日一問同一題
 const app=document.getElementById('app');
 const el=(h)=>{app.innerHTML=h;window.scrollTo(0,0)};
 const question=()=>`<div class="card"><div class="q">${Q[qi]}</div></div>`;
