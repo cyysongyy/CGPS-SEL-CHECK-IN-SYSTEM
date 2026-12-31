@@ -74,8 +74,12 @@ textarea.roster{height:240px}
     <a id="pLink" class="hide" href="principal.html" style="color:#fff;font-size:14px">🏫 校長總控台</a>
   </header>
   <div class="wrap">
-    <div class="st-tabs" id="viewTabs"><button data-v="today" class="on">📅 今日</button><button data-v="stats">📈 趨勢統計（短／中／長期）</button></div>
+    <div class="st-tabs" id="viewTabs"><button data-v="today" class="on">📅 今日</button><button data-v="cal">🗓️ 心情月曆</button><button data-v="stats">📈 趨勢統計（短／中／長期）</button></div>
     <div id="statsView" class="hide"></div>
+    <div id="calView" class="hide">
+      <div class="cal-bar"><input type="month" id="month" style="font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--line)"><span class="mute" id="calMeta"></span></div>
+      <div id="calBody"></div>
+    </div>
     <div id="todayView">
     <div id="wkWarn"></div>
     <div id="alerts"></div>
@@ -92,6 +96,7 @@ textarea.roster{height:240px}
 <script src="faces.js"></script>
 <script src="animals.js"></script>
 <script src="stats.js"></script>
+<script src="calendar.js"></script>
 <script src="config.js"></script>
 <script>
 /* ========= 設定 ========= */
@@ -152,13 +157,14 @@ function start(){
   $('clsSel').innerHTML=(list.length>1?'<option value="">選擇班級</option>':'')+list.map(c=>`<option value="${c}">${clsLabel(c)}</option>`).join('');
   if(list.length<=1)$('clsSel').classList.add('hide');
   $('date').value=todayStr();
+  $('month').value=todayStr().slice(0,7); $('month').max=todayStr().slice(0,7); $('month').onchange=load;
   const my=store.get('sel_teacher_class','');
   if(list.includes(my))$('clsSel').value=my;
   $('clsSel').onchange=$('date').onchange=load;
   $('refresh').onclick=load; $('rosterBtn').onclick=rosterEditor; $('csvBtn').onclick=exportCsv;
   $('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
   $('pwBtn').onclick=openPw;if(DEMO)$('pwBtn').classList.add('hide');SELStats.bindWarn($('wkWarn'),markHandled);
-  load(); clearInterval(timer); timer=setInterval(()=>{if(cls&&$('modal').classList.contains('hide'))load()},REFRESH_MS);
+  load(); clearInterval(timer); timer=setInterval(()=>{if(cls&&view!=='cal'&&$('modal').classList.contains('hide'))load()},REFRESH_MS);
 }
 try{const sp=sessionStorage.getItem('sel_pass');if(sp){PASS=sp;get({action:'login'}).then(r=>{if(r.ok){ACCESS=r;start()}}).catch(()=>{})}}catch(e){}
 
@@ -204,11 +210,12 @@ async function loadStats(){
 }
 $('statsView').onclick=e=>{const b=e.target.closest('.st-tabs button');if(b){sDays=+b.dataset.days;loadStats()}};
 async function load(){
-  $('todayView').classList.toggle('hide',view!=='today');$('statsView').classList.toggle('hide',view!=='stats');
+  $('todayView').classList.toggle('hide',view!=='today');$('statsView').classList.toggle('hide',view!=='stats');$('calView').classList.toggle('hide',view!=='cal');
   cls=$('clsSel').value;
   if(!cls){$('grid').innerHTML='<div class="mute">請選擇班級</div>';$('stats').innerHTML='';$('alerts').innerHTML='';return}
   store.set('sel_teacher_class',cls);
   if(view==='stats'){loadStats();return}
+  if(view==='cal'){loadCalendar();return}
   loadWarn();
   $('meta').textContent='載入中…';
   try{
@@ -217,6 +224,24 @@ async function load(){
     data=r;
   }catch(e){ $('meta').textContent='載入失敗：'+e.message; return }
   render();
+}
+
+let calRun=0;
+async function loadCalendar(){
+  const run=++calRun, c=cls, month=$('month').value||todayStr().slice(0,7);
+  const key=c+'|'+month;
+  if($('calBody').dataset.key!==key){$('calBody').innerHTML='<div class="mute">載入中…（全班約需十幾秒）</div>';$('calBody').dataset.key=''}
+  try{
+    const t=await get({action:'today',cls:c,date:todayStr()});
+    if(!t.ok) throw new Error(t.error);
+    const cal=await SELCalendar.load(month,t.roster,(seat,days)=>get({action:'history',cls:c,seat,days}));
+    if(run!==calRun||view!=='cal'||cls!==c) return;   // 期間已切換班級／月份／分頁
+    data=t; $('date').value=todayStr();
+    $('calBody').innerHTML=t.roster.length?SELCalendar.html(cal,esc,r=>r.seat+'號 '+SELMask(r.name||'')):'<div class="mute">還沒有班級名單，請先按「📋 班級名單」。</div>';
+    $('calBody').dataset.key=key;
+    $('calMeta').textContent=`${clsLabel(c)} · 更新 ${new Date().toTimeString().slice(0,5)}`;
+    $('calBody').onclick=e=>{const tr=e.target.closest('tr[data-seat]');if(tr)openStudent(+tr.dataset.seat)};
+  }catch(e){if(run===calRun)$('calBody').innerHTML='<div class="alert">載入失敗：'+esc(e.message)+'</div>'}
 }
 
 /* 每位學生取當日最新一筆；整合名單，未簽到者列出 */
