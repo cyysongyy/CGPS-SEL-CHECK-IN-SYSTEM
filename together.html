@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>心情對對看</title>
+<style>
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#fff7e8;color:#1f2937;text-align:center}
+main{max-width:600px;margin:0 auto;padding:20px}
+.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.07);margin-bottom:14px}
+.q{font-size:24px;font-weight:800}
+button{font-family:inherit;font-size:19px;font-weight:700;border:3px solid #e5e7eb;background:#fff;color:#1f2937;border-radius:14px;padding:12px 18px;cursor:pointer}
+.moods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.moods button[aria-pressed=true]{border-color:#4f46e5;background:#eef2ff}
+textarea{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:10px;border:2px solid #e5e7eb;border-radius:12px}
+.go{background:#4f46e5;color:#fff;border-color:#4f46e5;margin-top:12px}
+.go:disabled{opacity:.4}
+.ans{font-size:22px;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>🤝 心情對對看</h1>
+<div id="app"></div>
+<p style="color:#6b7280;font-size:14px">不儲存、不傳送任何答案，關掉就不見了。</p>
+</main>
+<script>
+const Q=['今天有什麼讓你笑了？','今天有什麼事讓你覺得有點難？','什麼事會讓你覺得安心？','心情不好的時候，你希望別人怎麼陪你？','今天最期待的事是什麼？','你最想謝謝誰？為什麼？','你生氣的時候，什麼方法可以讓你慢慢平靜？','最近有什麼事讓你覺得很棒？','有什麼事你很想讓對方知道？','你最想和對方一起做什麼？'];
+const M=['😊 平和快樂','😟 焦慮','😢 沮喪','😠 生氣'];
+const WHO=['第一位（小朋友）','第二位（老師或家人）'];
+const d=new Date();let qi=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%Q.length, ans=[];
+const app=document.getElementById('app');
+const el=(h)=>{app.innerHTML=h;window.scrollTo(0,0)};
+const question=()=>`<div class="card"><div class="q">${Q[qi]}</div></div>`;
+function start(){ans=[];
+  el(question()+'<p>兩個人回答同一題，都答完才一起打開。</p><button class="go" id="go">開始</button> <button id="other" style="margin-top:12px">換一題</button>');
+  document.getElementById('go').onclick=()=>turn();
+  document.getElementById('other').onclick=()=>{qi=(qi+1)%Q.length;start()};
+}
+function turn(){const n=ans.length;let mood='';
+  el(question()+`<div class="card"><b>${WHO[n]}</b><div class="moods">${M.map(m=>`<button aria-pressed="false">${m}</button>`).join('')}</div><textarea rows="3" placeholder="想寫就寫，不寫也可以"></textarea><button class="go" id="done" disabled>我答好了</button></div>`);
+  const done=document.getElementById('done');
+  app.querySelectorAll('.moods button').forEach(b=>b.onclick=()=>{mood=b.textContent;app.querySelectorAll('.moods button').forEach(x=>x.setAttribute('aria-pressed',x===b));done.disabled=false});
+  done.onclick=()=>{ans.push({mood,text:app.querySelector('textarea').value.trim()});ans.length<2?pass():ready()};
+}
+function screen(msg,label,next){el(`<div class="card"><div class="q">${msg}</div></div><button class="go" id="go">${label}</button>`);document.getElementById('go').onclick=next}
+const pass=()=>screen('答案藏好了，換下一位 🙈','我是第二位，開始',turn);
+const ready=()=>screen('兩個人都答好了！','一起打開 🎉',reveal);
+function reveal(){
+  el(question()+ans.map((a,i)=>`<div class="card"><b>${WHO[i]}</b><div class="ans">${a.mood}</div><div class="ans t"></div></div>`).join('')+'<p><b>聊一聊：</b>「可以多告訴我一點嗎？」</p><button class="go" id="go">再玩一次</button>');
+  app.querySelectorAll('.t').forEach((n,i)=>n.textContent=ans[i].text);
+  document.getElementById('go').onclick=start;
+}
+start();
+</script>
+</body>
+</html>

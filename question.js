@@ -7,6 +7,6 @@
   const d=new Date(), i=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%Q.length;
   const box=document.createElement('div');
   box.className='card';box.style.textAlign='center';
-  box.innerHTML='<div style="font-weight:700;color:var(--pri)">💬 今日一問</div><div style="font-size:21px;margin:8px 0">'+Q[i]+'</div><div style="color:var(--mute);font-size:15px">想一想，找時間和老師或家人聊聊</div>';
+  box.innerHTML='<div style="font-weight:700;color:var(--pri)">💬 今日一問</div><div style="font-size:21px;margin:8px 0">'+Q[i]+'</div><div style="color:var(--mute);font-size:15px">想一想，找時間和老師或家人聊聊</div><a href="together.html" style="display:inline-block;margin-top:10px;font-weight:700;color:var(--pri)">🤝 兩個人一起答 →</a>';
   document.getElementById('formView').appendChild(box);
 })();
